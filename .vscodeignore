@@ -1,0 +1,12 @@
+.vscode/**
+.vscode-test/**
+src/**
+test/**
+.github/**
+.forklift-eval/**
+node_modules/**/.cache/**
+**/*.map
+tsconfig.json
+implementation-details.md
+vision.md
+constitution.md

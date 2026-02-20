@@ -1,0 +1,402 @@
+{
+  "name": "fork-lift",
+  "displayName": "Fork Lift",
+  "description": "Level-2 semantic suggestions using Tree-sitter + optional LSP signals",
+  "version": "0.0.1",
+  "publisher": "forklift-dev",
+  "license": "MIT",
+  "icon": "media/forklift.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tunasmelt/forklift---assurance-lifted.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Tunasmelt/forklift---assurance-lifted/issues"
+  },
+  "homepage": "https://github.com/Tunasmelt/forklift---assurance-lifted#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Testing",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "testing",
+    "ai",
+    "refactoring",
+    "code-actions",
+    "developer-tools"
+  ],
+  "activationEvents": [
+    "onCommand:forkLift.generateUnitTests",
+    "onCommand:forkLift.previewPatch",
+    "onCommand:forkLift.previewLastPatch",
+    "onCommand:forkLift.fixDiagnostic",
+    "onCommand:forkLift.fixAllSafeIssuesInFile",
+    "onCommand:forkLift.fixAllSafeIssuesInFolder",
+    "onCommand:forkLift.fixAllSafeIssuesInWorkspace",
+    "onCommand:forkLift.analyzeWorkspace",
+    "onCommand:forkLift.refreshSuggestions",
+    "onCommand:forkLift.runSuggestedAction",
+    "onCommand:forkLift.showSuggestionDetails",
+    "onCommand:forkLift.reviewCurrentPatch",
+    "onCommand:forkLift.openPatchDiffForFile",
+    "onCommand:forkLift.showPatchHistory",
+    "onCommand:forkLift.revertLastPatch",
+    "onCommand:forkLift.revertPatch",
+    "onCommand:forkLift.revertPatchById",
+    "onCommand:forkLift.enableAiAssist",
+    "onCommand:forkLift.disableAiAssist",
+    "onCommand:forkLift.selectAiProvider",
+    "onCommand:forkLift.showWelcome",
+    "onCommand:forkLift.openDemoWorkspace",
+    "onCommand:forkLift.openCommandPaletteGuide",
+    "onCommand:forkLift.startGuidedWalkthrough",
+    "onCommand:forkLift.whySuggested",
+    "onCommand:forkLift.setOpenAiApiKey",
+    "onCommand:forkLift.clearOpenAiApiKey",
+    "onCommand:forkLift.setGeminiApiKey",
+    "onCommand:forkLift.clearGeminiApiKey",
+    "onCommand:forkLift.explainDiagnostic",
+    "onCommand:forkLift.generateSafePatchForDiagnostic",
+    "onCommand:forkLift.generatePatchFromQuickFixLink",
+    "onCommand:forkLift.applyPatch",
+    "onView:forkLift.suggestions"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "forkLift.generateUnitTests",
+        "title": "Fork Lift: Generate Unit Tests for Enclosing Function"
+      },
+      {
+        "command": "forkLift.previewPatch",
+        "title": "Fork Lift: Preview Current Patch"
+      },
+      {
+        "command": "forkLift.previewLastPatch",
+        "title": "Fork Lift: Preview Last Patch"
+      },
+      {
+        "command": "forkLift.applyPatch",
+        "title": "Fork Lift: Apply Patch"
+      },
+      {
+        "command": "forkLift.fixDiagnostic",
+        "title": "Fork Lift: Fix Diagnostic (Safe)"
+      },
+      {
+        "command": "forkLift.fixAllSafeIssuesInFile",
+        "title": "Fork Lift: Fix All Safe Issues in This File"
+      },
+      {
+        "command": "forkLift.fixAllSafeIssuesInFolder",
+        "title": "Fork Lift: Fix All Safe Issues in This Folder"
+      },
+      {
+        "command": "forkLift.fixAllSafeIssuesInWorkspace",
+        "title": "Fork Lift: Fix All Safe Issues in This Workspace"
+      },
+      {
+        "command": "forkLift.analyzeWorkspace",
+        "title": "Fork Lift: Analyze Workspace"
+      },
+      {
+        "command": "forkLift.refreshSuggestions",
+        "title": "Fork Lift: Refresh Suggestions"
+      },
+      {
+        "command": "forkLift.runSuggestedAction",
+        "title": "Fork Lift: Run Suggested Action"
+      },
+      {
+        "command": "forkLift.showSuggestionDetails",
+        "title": "Fork Lift: Show Suggestion Details"
+      },
+      {
+        "command": "forkLift.reviewCurrentPatch",
+        "title": "Fork Lift: Review Current Patch"
+      },
+      {
+        "command": "forkLift.openPatchDiffForFile",
+        "title": "Fork Lift: Open Patch Diff For File"
+      },
+      {
+        "command": "forkLift.showPatchHistory",
+        "title": "Fork Lift: Show Patch History"
+      },
+      {
+        "command": "forkLift.revertLastPatch",
+        "title": "Fork Lift: Revert Last Patch"
+      },
+      {
+        "command": "forkLift.revertPatch",
+        "title": "Fork Lift: Revert Patch..."
+      },
+      {
+        "command": "forkLift.revertPatchById",
+        "title": "Fork Lift: Revert Patch By Id"
+      },
+      {
+        "command": "forkLift.enableAiAssist",
+        "title": "Fork Lift: Enable AI Assist"
+      },
+      {
+        "command": "forkLift.disableAiAssist",
+        "title": "Fork Lift: Disable AI Assist"
+      },
+      {
+        "command": "forkLift.selectAiProvider",
+        "title": "Fork Lift: Select AI Provider"
+      },
+      {
+        "command": "forkLift.setOpenAiApiKey",
+        "title": "Fork Lift: Set OpenAI API Key"
+      },
+      {
+        "command": "forkLift.clearOpenAiApiKey",
+        "title": "Fork Lift: Clear OpenAI API Key"
+      },
+      {
+        "command": "forkLift.setGeminiApiKey",
+        "title": "Fork Lift: Set Gemini API Key"
+      },
+      {
+        "command": "forkLift.clearGeminiApiKey",
+        "title": "Fork Lift: Clear Gemini API Key"
+      },
+      {
+        "command": "forkLift.explainDiagnostic",
+        "title": "Fork Lift: Explain this diagnostic"
+      },
+      {
+        "command": "forkLift.generateSafePatchForDiagnostic",
+        "title": "Fork Lift: Generate safe patch for this diagnostic"
+      },
+      {
+        "command": "forkLift.generatePatchFromQuickFixLink",
+        "title": "Fork Lift: Generate patch from quick fix link"
+      },
+      {
+        "command": "forkLift.showWelcome",
+        "title": "Fork Lift: Show Welcome"
+      },
+      {
+        "command": "forkLift.openDemoWorkspace",
+        "title": "Fork Lift: Open Demo Workspace"
+      },
+      {
+        "command": "forkLift.openCommandPaletteGuide",
+        "title": "Fork Lift: Open Command Palette Guide"
+      },
+      {
+        "command": "forkLift.startGuidedWalkthrough",
+        "title": "Fork Lift: Start Guided Walkthrough"
+      },
+      {
+        "command": "forkLift.whySuggested",
+        "title": "Fork Lift: Why was this suggested?"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "forkLift.generateUnitTests", "group": "forklift-generate@1" },
+        { "command": "forkLift.analyzeWorkspace", "group": "forklift-generate@2" },
+        { "command": "forkLift.fixDiagnostic", "group": "forklift-fix@1" },
+        { "command": "forkLift.fixAllSafeIssuesInFile", "group": "forklift-fix@2" },
+        { "command": "forkLift.fixAllSafeIssuesInFolder", "group": "forklift-fix@3" },
+        { "command": "forkLift.fixAllSafeIssuesInWorkspace", "group": "forklift-fix@4" },
+        { "command": "forkLift.reviewCurrentPatch", "group": "forklift-review@1" },
+        { "command": "forkLift.previewLastPatch", "group": "forklift-review@2" },
+        { "command": "forkLift.showPatchHistory", "group": "forklift-review@3" },
+        { "command": "forkLift.enableAiAssist", "group": "forklift-ai@1" },
+        { "command": "forkLift.disableAiAssist", "group": "forklift-ai@2" },
+        { "command": "forkLift.selectAiProvider", "group": "forklift-ai@3" },
+        { "command": "forkLift.showWelcome", "group": "forklift-help@1" },
+        { "command": "forkLift.startGuidedWalkthrough", "group": "forklift-help@2" },
+        { "command": "forkLift.openDemoWorkspace", "group": "forklift-help@3" },
+        { "command": "forkLift.whySuggested", "group": "forklift-help@4" }
+      ]
+    },
+    "configuration": {
+      "title": "Fork Lift",
+      "properties": {
+        "forklift.ai.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable optional AI Assist for bounded PatchPlan proposals."
+        },
+        "forklift.ai.provider": {
+          "type": "string",
+          "enum": ["localCodex", "openai", "gemini"],
+          "default": "localCodex",
+          "description": "AI Assist provider."
+        },
+        "forklift.ai.maxContextChars": {
+          "type": "number",
+          "default": 8000,
+          "description": "Maximum characters sent in AI context snippets."
+        },
+        "forklift.ai.allowModifyExistingFiles": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow AI patch proposals to modify existing files."
+        },
+        "forklift.ai.maxFilesTouched": {
+          "type": "number",
+          "default": 3,
+          "description": "Maximum number of files AI patch proposals may touch."
+        },
+        "forklift.ai.maxLinesChanged": {
+          "type": "number",
+          "default": 300,
+          "description": "Maximum estimated lines changed for AI patch proposals."
+        },
+        "forklift.ai.networkEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow remote AI provider network calls."
+        },
+        "forklift.ai.allowedWorkspaceFolders": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Workspace folder allowlist for remote providers. Empty means blocked."
+        },
+        "forklift.ai.contextPolicy": {
+          "type": "string",
+          "enum": ["selectionOnly", "symbolAndImports", "symbolImportsAndSurrounding"],
+          "default": "symbolAndImports",
+          "description": "Controls AI context inclusion level."
+        },
+        "forklift.ai.logProviderResponses": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log redacted provider raw output to OutputChannel."
+        },
+        "forklift.ai.openai.model": {
+          "type": "string",
+          "default": "",
+          "description": "OpenAI model name."
+        },
+        "forklift.ai.openai.endpoint": {
+          "type": "string",
+          "default": "",
+          "description": "OpenAI API endpoint override."
+        },
+        "forklift.ai.gemini.model": {
+          "type": "string",
+          "default": "",
+          "description": "Gemini model name."
+        },
+        "forklift.ai.gemini.endpoint": {
+          "type": "string",
+          "default": "",
+          "description": "Gemini endpoint override."
+        },
+        "forklift.history.maxBytes": {
+          "type": "number",
+          "default": 2000000,
+          "description": "Maximum serialized byte budget for stored patch history entries."
+        },
+        "forklift.fixAll.maxFilesScannedFolder": {
+          "type": "number",
+          "default": 50,
+          "description": "Maximum files scanned for folder-level Fix All."
+        },
+        "forklift.fixAll.maxFilesScannedWorkspace": {
+          "type": "number",
+          "default": 200,
+          "description": "Maximum files scanned for workspace-level Fix All."
+        },
+        "forklift.fixAll.includeGlobs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["**/*.{ts,tsx,js,jsx,py,java,cs}"],
+          "description": "Include globs for folder/workspace Fix All."
+        },
+        "forklift.fixAll.excludeGlobs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["**/node_modules/**", "**/dist/**", "**/build/**", "**/out/**", "**/.venv/**", "**/target/**", "**/__pycache__/**"],
+          "description": "Exclude globs for folder/workspace Fix All."
+        },
+        "forklift.fixAll.maxTimeMsFolder": {
+          "type": "number",
+          "default": 15000,
+          "description": "Time budget in milliseconds for folder-scoped Fix All."
+        },
+        "forklift.fixAll.maxTimeMsWorkspace": {
+          "type": "number",
+          "default": 60000,
+          "description": "Time budget in milliseconds for workspace-scoped Fix All."
+        },
+        "forklift.fixAll.maxPerFileTimeMs": {
+          "type": "number",
+          "default": 2000,
+          "description": "Per-file LSP aggregation timeout for Fix All."
+        },
+        "forklift.fixAll.maxCodeActionsPerFile": {
+          "type": "number",
+          "default": 50,
+          "description": "Maximum code actions examined per file in Fix All."
+        },
+        "forklift.fixAll.maxDiagnosticsAgeMs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Maximum diagnostics cache age in milliseconds."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "forkLift",
+          "title": "Fork Lift",
+          "icon": "media/forklift.svg"
+        }
+      ]
+    },
+    "views": {
+      "forkLift": [
+        {
+          "id": "forkLift.suggestions",
+          "name": "Suggestions"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "python",
+        "extensions": [".py"]
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "postinstall": "node ./scripts/copy-grammars.js",
+    "test": "npm run compile && node --test test/*.test.js",
+    "eval": "npm run compile && node out/core/eval/evalRunner.js",
+    "eval:mock": "npm run compile && node out/core/eval/evalRunner.js --mock",
+    "test:e2e": "npm run compile && node ./test/e2e/runTest.js",
+    "package:vsix": "vsce package",
+    "publish:vsce": "vsce publish"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^2.5.2",
+    "@types/node": "^20.14.10",
+    "@types/vscode": "^1.90.0",
+    "mocha": "^10.7.3",
+    "typescript": "^5.6.2",
+    "vsce": "^2.15.0"
+  },
+  "dependencies": {
+    "tree-sitter-wasms": "^0.1.13",
+    "toml": "^3.0.0",
+    "web-tree-sitter": "^0.25.10"
+  }
+}

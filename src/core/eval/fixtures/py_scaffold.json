@@ -1,0 +1,1 @@
+{"name":"py-fixture","language":"python","snippet":"def ping():\n    return True"}

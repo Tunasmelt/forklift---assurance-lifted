@@ -1,0 +1,1 @@
+{"name":"ts-fixture","language":"typescript","snippet":"export function plus(a:number,b:number){return a+b;}"}
