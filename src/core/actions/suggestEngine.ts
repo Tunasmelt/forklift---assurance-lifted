@@ -14,6 +14,7 @@ import { getEnclosingCsharpSymbolFromLsp } from '../semantics/csharpSymbolFromLs
 import { ParserManager } from '../semantics/parserManager';
 import { PatchBuilder } from '../patch/patchBuilder';
 import { PatchPlan } from '../patch/patchTypes';
+import { normalizeLanguageId } from '../utils/languageIdUtils';
 
 export class SuggestEngine {
   constructor(
@@ -38,30 +39,31 @@ export class SuggestEngine {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
     const workspaceRootPath = workspaceFolder?.uri.fsPath;
     const detection = await detectWorkspace(document.uri.fsPath, document.languageId, workspaceRootPath);
-    const patchPath = (document.languageId === 'csharp' || document.languageId === 'c#')
+    const normalizedLangId = normalizeLanguageId(document.languageId) ?? document.languageId;
+    const patchPath = normalizedLangId === 'csharp'
       ? await selectCSharpTestFilePath(document.uri.fsPath, detection)
-      : await selectTestFilePath(document.uri.fsPath, document.languageId, detection.rootPath);
+      : await selectTestFilePath(document.uri.fsPath, normalizedLangId, detection.rootPath);
     const symbol = await this.getSymbol(document, position);
     const hasSymbol = Boolean(symbol);
 
-    const testContent = document.languageId === 'python'
+    const testContent = normalizedLangId === 'python'
       ? generatePyTests(symbol)
-      : ((document.languageId === 'csharp' || document.languageId === 'c#')
+      : (normalizedLangId === 'csharp'
         ? generateCsharpTests({
           symbol,
           framework: detection.framework === 'nunit' ? 'nunit' : (detection.framework === 'mstest' ? 'mstest' : 'xunit'),
           className: inferCsharpClassName(document),
           namespaceName: inferCsharpNamespace(document)
         })
-      : (document.languageId === 'java'
+      : (normalizedLangId === 'java'
         ? generateJavaTests(symbol, detection.framework === 'junit4' ? 'junit4' : 'junit5', inferJavaClassName(document), inferJavaPackage(document))
         : generateTsTests(symbol, detection.framework === 'vitest' ? 'vitest' : 'jest')));
 
-    const verification = document.languageId === 'python'
+    const verification = normalizedLangId === 'python'
       ? ['pytest -q']
-      : ((document.languageId === 'csharp' || document.languageId === 'c#')
+      : (normalizedLangId === 'csharp'
         ? ['dotnet test']
-      : (document.languageId === 'java'
+      : (normalizedLangId === 'java'
         ? [detection.framework === 'junit4' ? 'mvn -q -Dtest=*Test test' : 'mvn -q -Dtest=*Test test']
         : [detection.framework === 'vitest' ? 'npx vitest run' : 'npm test']));
 
@@ -105,7 +107,7 @@ export class SuggestEngine {
       aiSettings,
       {
         taskKind: 'generate_tests',
-        languageId: document.languageId,
+        languageId: normalizedLangId,
         framework: detection.framework,
         symbolInfo: symbol ? { name: symbol.name, signature: symbol.signature } : undefined,
         codeContext: context
@@ -116,7 +118,7 @@ export class SuggestEngine {
   }
 
   private async getSymbol(document: vscode.TextDocument, position: vscode.Position) {
-    if (document.languageId === 'csharp' || document.languageId === 'c#') {
+    if (normalizeLanguageId(document.languageId) === 'csharp') {
       return getEnclosingCsharpSymbolFromLsp(document, position);
     }
     const tree = await this.parserManager.parse(document, this.extensionUri);

@@ -4,11 +4,74 @@ import { AISettings, AIPatchRequest } from '../ai/aiProvider';
 import { maybeUseAIAssist } from '../ai/aiAssist';
 import { validatePatchPlanJson } from '../ai/patchPlanValidator';
 import { PatchPlan } from '../patch/patchTypes';
+import { LogContext } from '../logging';
 
+/**
+ * EvalLogger with structured logging support.
+ * Used in evaluation context (not VS Code extension).
+ * Implements both old duck-typed interface for backward compatibility
+ * and new structured logging methods.
+ */
 class EvalLogger {
+  private logs: string[] = [];
+
   constructor(private readonly sink: string[] = []) {}
-  error(message: string, error?: unknown): void {
-    this.sink.push(`${message}${error ? `:${String(error)}` : ''}`);
+
+  /**
+   * Backward compatible error method (duck-typed for maybeUseAIAssist)
+   */
+  error(message: string, errorOrContext?: unknown, errorObj?: unknown): void {
+    const context = typeof errorOrContext === 'object' && errorOrContext !== null && !(errorOrContext instanceof Error)
+      ? (errorOrContext as LogContext)
+      : undefined;
+    const error = errorOrContext instanceof Error ? errorOrContext : errorObj;
+
+    const contextStr = context && Object.keys(context).length > 0
+      ? ` | ${Object.entries(context)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')}`
+      : '';
+    const errorStr = error instanceof Error ? ` | ${error.message}` : (error ? ` | ${String(error)}` : '');
+    const formatted = `[error] ${message}${contextStr}${errorStr}`;
+
+    this.logs.push(formatted);
+    this.sink.push(formatted);
+  }
+
+  /**
+   * Structured info logging
+   */
+  info(message: string, context?: LogContext): void {
+    const contextStr = context && Object.keys(context).length > 0
+      ? ` | ${Object.entries(context)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')}`
+      : '';
+    const formatted = `[info] ${message}${contextStr}`;
+    this.logs.push(formatted);
+  }
+
+  /**
+   * Structured debug logging
+   */
+  debug(message: string, context?: LogContext): void {
+    const contextStr = context && Object.keys(context).length > 0
+      ? ` | ${Object.entries(context)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')}`
+      : '';
+    const formatted = `[debug] ${message}${contextStr}`;
+    this.logs.push(formatted);
+  }
+
+  /**
+   * Get all logged messages
+   */
+  getLogOutput(): string[] {
+    return this.logs;
   }
 }
 

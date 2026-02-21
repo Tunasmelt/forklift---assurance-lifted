@@ -74,8 +74,13 @@ export class PatchPreviewService {
       }
     });
     if (!preflight.ok) {
-      const reasons = preflight.conflicts.slice(0, 3).map((c) => `${c.filePath}: ${c.kind}`).join('; ');
-      vscode.window.showErrorMessage(`Patch preview aborted due to preflight conflicts: ${reasons}`);
+      const reasons = preflight.conflicts.map((c) => `${c.filePath}: ${c.kind} (${c.detail})`);
+      const shown = reasons.slice(0, 5);
+      const more = reasons.length > 5 ? `\n... and ${reasons.length - 5} more` : '';
+      const detailsMsg = shown.join('\n') + more;
+      const message = `Patch preview failed due to conflicts:\n${detailsMsg}\n\nRegenerate patch to resolve.`;
+      this.logger.warn('Patch preview blocked by preflight conflicts', { patchId: this.currentPatch?.createdAt, count: preflight.conflicts.length });
+      vscode.window.showErrorMessage(message);
       return [];
     }
     const filesTouched = new Set(this.currentPatch.changes.map((change) => change.path)).size;
@@ -99,7 +104,21 @@ export class PatchPreviewService {
       } else {
         try {
           baseText = await fs.readFile(filePath, 'utf8');
-        } catch {
+        } catch (error) {
+          // Categorize the FS error
+          let errorMsg = `Cannot read '${change.path}': `;
+          if (error instanceof Error) {
+            if (error.message.includes('ENOENT')) {
+              errorMsg += 'File not found';
+            } else if (error.message.includes('EACCES')) {
+              errorMsg += 'Permission denied';
+            } else if (error.message.includes('EISDIR')) {
+              errorMsg += 'Is a directory';
+            } else {
+              errorMsg += error.message;
+            }
+          }
+          this.logger.warn(errorMsg, { filePath: change.path });
           baseText = '';
         }
       }
@@ -109,7 +128,9 @@ export class PatchPreviewService {
         patchedText = PatchBuilder.materializeChange(baseText, change);
       } catch (error) {
         vscode.window.showErrorMessage(`Cannot preview patch for '${change.path}': anchor could not be resolved. Regenerate patch.`);
-        this.logger.error(`Failed to materialize preview for '${change.path}'`, error);
+        if (error instanceof Error) {
+          this.logger.error(`Failed to materialize preview for '${change.path}'`, { filePath: change.path }, error);
+        }
         return [];
       }
       const encodedPath = encodeURIComponent(`${index}-${change.path}`);
@@ -134,7 +155,9 @@ export class PatchPreviewService {
     try {
       await vscode.commands.executeCommand('vscode.diff', entry.leftUri, entry.rightUri, `Fork Lift Preview: ${filePath}`);
     } catch (error) {
-      this.logger.error(`Failed to open diff preview for '${filePath}'`, error);
+      if (error instanceof Error) {
+        this.logger.error(`Failed to open diff preview for '${filePath}'`, { filePath }, error);
+      }
     }
   }
 }

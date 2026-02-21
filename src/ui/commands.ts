@@ -26,9 +26,19 @@ interface DiagnosticCommandArgs {
   uri: string;
   diagnostic: vscode.Diagnostic;
 }
+interface SourceContextArgs {
+  uri: string;
+  startLine: number;
+  endLine: number;
+  symbolName?: string;
+}
 
 async function previewWithRouting(previewService: PatchPreviewService, reviewHub: PatchReviewHubService, patchWorkspaceRoot: string): Promise<void> {
   const entries = await previewService.preview(patchWorkspaceRoot);
+  if (entries.length === 0) {
+    vscode.window.showWarningMessage('Fork Lift could not preview this patch. Check for preflight/stale conflicts and regenerate patch.');
+    return;
+  }
   if (entries.length <= 1) {
     if (entries[0]) {
       await previewService.openDiffForFile(entries[0].relativePath);
@@ -73,6 +83,21 @@ export function registerCommands(
   context.subscriptions.push(vscode.commands.registerCommand('forkLift.whySuggested', async () => {
     const patch = previewService.getPatch();
     await detailsService.setAndOpenAtPath('why-suggested.md', buildWhySuggestedMarkdown(patch));
+  }));
+
+  context.subscriptions.push(vscode.commands.registerCommand('forkLift.openSourceContext', async (args?: SourceContextArgs) => {
+    if (!args?.uri) {
+      vscode.window.showInformationMessage('No source context available.');
+      return;
+    }
+    const uri = vscode.Uri.parse(args.uri);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const start = Math.max(0, args.startLine ?? 0);
+    const end = Math.max(start, args.endLine ?? start);
+    const editor = await vscode.window.showTextDocument(doc, { preview: true });
+    const range = new vscode.Range(new vscode.Position(start, 0), new vscode.Position(end, 0));
+    editor.selection = new vscode.Selection(range.start, range.start);
+    editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
   }));
 
   context.subscriptions.push(vscode.commands.registerCommand('forkLift.selectAiProvider', async () => {

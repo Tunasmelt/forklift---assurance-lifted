@@ -1,3 +1,5 @@
+import { normalizeLanguageId } from '../../utils/languageIdUtils';
+
 export interface DiagnosticCodeLookupInput {
   source?: string;
   code?: string | number;
@@ -67,7 +69,7 @@ export function resolveDiagnosticCategory(input: DiagnosticCodeLookupInput): Saf
     if (JAVA_CODES.add_override_annotation.has(code)) return 'add_override_annotation';
   }
 
-  if (input.languageId === 'csharp' || input.languageId === 'c#' || /c#|omnisharp|roslyn/.test(source)) {
+  if (normalizeLanguageId(input.languageId) === 'csharp' || /c#|omnisharp|roslyn/.test(source)) {
     if (CSHARP_CODES.add_missing_using.has(code)) return 'add_missing_using';
     if (CSHARP_CODES.remove_unused_using.has(code)) return 'remove_unused_using';
     if (CSHARP_CODES.add_override_annotation.has(code)) return 'add_override_annotation';

@@ -1,11 +1,11 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { ForkLiftLogger } from '../logging';
+import { ForkLiftLogger, LogContext } from '../logging';
 import { createInsertEditFromAnchor } from './anchorResolver';
 import { PatchHistoryService, PatchHistorySnapshot } from './patchHistory';
 import { PatchPlan } from './patchTypes';
-import { isSnapshotStale } from './staleCheck';
+import { isSnapshotStale, checkSnapshotStaleness } from './staleCheck';
 
 function toOffset(text: string, line: number, character: number): number {
   const lines = text.split(/\r?\n/);
@@ -26,6 +26,8 @@ export class PatchApplyService {
   constructor(private readonly logger: ForkLiftLogger, private readonly history?: PatchHistoryService) {}
 
   public async apply(plan: PatchPlan, workspaceRoot: vscode.WorkspaceFolder): Promise<boolean> {
+    const staleFiles: Array<{ path: string; reason: string }> = [];
+    
     for (const snapshot of plan.baseSnapshots) {
       const filePath = path.join(workspaceRoot.uri.fsPath, snapshot.path);
       let current = '';
@@ -43,10 +45,22 @@ export class PatchApplyService {
         }
       }
 
-      if (isSnapshotStale(snapshot, current, exists)) {
-        vscode.window.showErrorMessage(`Cannot apply patch: '${snapshot.path}' changed. Regenerate patch and preview again.`);
-        return false;
+      const diagnostic = checkSnapshotStaleness(snapshot, current, exists);
+      if (diagnostic.isStale) {
+        const reason = diagnostic.reason === 'file_deleted' ? 'file was deleted'
+          : diagnostic.reason === 'file_created' ? 'file was created after patch was generated'
+          : 'file content changed';
+        staleFiles.push({ path: snapshot.path, reason });
       }
+    }
+
+    if (staleFiles.length > 0) {
+      const fileList = staleFiles.slice(0, 5).map(f => `• ${f.path} (${f.reason})`).join('\n');
+      const more = staleFiles.length > 5 ? `\n... and ${staleFiles.length - 5} more` : '';
+      const message = `Cannot apply patch. Files changed after generation:\n${fileList}${more}\n\nRegeneratepatch to refresh snapshot hashes.`;
+      this.logger.warn('Patch apply blocked by stale files', { patchId: plan.createdAt, staleCount: staleFiles.length });
+      vscode.window.showErrorMessage(message);
+      return false;
     }
 
     const edit = new vscode.WorkspaceEdit();
@@ -158,10 +172,16 @@ export class PatchApplyService {
 
     const applied = await vscode.workspace.applyEdit(edit);
     if (!applied) {
-      vscode.window.showErrorMessage('Failed to apply patch.');
-      this.logger.error(`WorkspaceEdit apply failed for patch '${plan.summary}'.`);
+      this.logger.error('WorkspaceEdit apply failed', { patchId: plan.createdAt, summary: plan.summary }, new Error('vscode.workspace.applyEdit returned false'));
+      vscode.window.showErrorMessage('Patch apply failed. Check the output channel for details.');
       return false;
     }
+
+    const filesTouched = plan.changes.length;
+    const linesChanged = (plan.linesAddedEstimate ?? 0) + (plan.linesRemovedEstimate ?? 0);
+    const message = `Patch applied successfully: ${filesTouched} file(s), ~${linesChanged} line(s) changed.`;
+    this.logger.info('Patch applied successfully', { patchId: plan.createdAt, files: filesTouched, lines: linesChanged });
+    vscode.window.showInformationMessage(message);
 
     await this.history?.record({
       patchId: `${plan.createdAt}:${Math.random().toString(36).slice(2, 8)}`,

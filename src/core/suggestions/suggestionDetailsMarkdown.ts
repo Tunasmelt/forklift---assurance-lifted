@@ -17,6 +17,13 @@ export function buildSuggestionDetailsMarkdown(action: SuggestedAction, patch?: 
   const aiProvider = providerMatch?.[1] ?? (aiMode === 'Yes' ? 'unknown' : 'n/a');
   const aiStatus = rejectedMatch ? `Rejected (${rejectedMatch[1].trim()})` : (aiMode === 'Yes' ? 'Accepted' : 'Not used');
 
-  return `# ${action.title}\n\n${action.description}\n\n## Confidence\n- Tier: **${action.rationale.tier}**\n- Confidence: **${Math.round(action.rationale.confidence * 100)}%**\n- Risk: **${action.rationale.risk}**\n\n## Rationale Signals\n${signals || '- None'}\n\n## Evidence\n${evidence || '- None'}\n\n## Patch Summary\n- Files touched: ${filesTouched}\n- Estimated line changes: +${linesAdded} / -${linesRemoved}\n- AI Assist used: ${aiMode}\n- AI Provider: ${aiProvider}\n- AI Validation Status: ${aiStatus}\n\n## Planned Changes\n${files || '- Patch not built yet'}\n\n## Verification\n${verification || '- None'}\n`;
-  return `# ${action.title}\n\n${action.description}\n\n## Confidence\n- Tier: **${action.rationale.tier}**\n- Confidence: **${Math.round(action.rationale.confidence * 100)}%**\n- Risk: **${action.rationale.risk}**\n\n## Rationale Signals\n${signals || '- None'}\n\n## Evidence\n${evidence || '- None'}\n\n## Patch Summary\n- Files touched: ${filesTouched}\n- Estimated line changes: +${linesAdded} / -${linesRemoved}\n- AI Assist used: ${aiMode}\n- AI Provider: ${aiProvider}\n- AI Validation Status: ${aiStatus}\n\n## Planned Changes\n${files || '- Patch not built yet'}\n\n## Verification\n${verification || '- None'}\n\n## Learn More\n- [Why was this suggested?](command:forkLift.whySuggested)\n`;
+  const sourceContext = action.sourceContext
+    ? (() => {
+      const payload = encodeURIComponent(JSON.stringify(action.sourceContext));
+      const symbol = action.sourceContext.symbolName ? ` (${action.sourceContext.symbolName})` : '';
+      return `- File: \`${action.sourceContext.uri}\`${symbol}\n- Range: L${action.sourceContext.startLine + 1} to L${action.sourceContext.endLine + 1}\n- [Open Source Context](command:forkLift.openSourceContext?${payload})`;
+    })()
+    : '- Not available';
+
+  return `# ${action.title}\n\n${action.description}\n\n## Confidence\n- Tier: **${action.rationale.tier}**\n- Confidence: **${Math.round(action.rationale.confidence * 100)}%**\n- Risk: **${action.rationale.risk}**\n\n## Rationale Signals\n${signals || '- None'}\n\n## Evidence\n${evidence || '- None'}\n\n## Source Context\n${sourceContext}\n\n## Patch Summary\n- Files touched: ${filesTouched}\n- Estimated line changes: +${linesAdded} / -${linesRemoved}\n- AI Assist used: ${aiMode}\n- AI Provider: ${aiProvider}\n- AI Validation Status: ${aiStatus}\n\n## Planned Changes\n${files || '- Patch not built yet'}\n\n## Verification\n${verification || '- None'}\n\n## Learn More\n- [Why was this suggested?](command:forkLift.whySuggested)\n`;
 }

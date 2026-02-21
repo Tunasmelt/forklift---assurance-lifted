@@ -176,8 +176,24 @@ function computeStats(changes: PatchChange[]): { filesTouched: number; linesAdde
 }
 
 export function mergePatchPlans(patches: PatchPlan[]): PatchPlan {
+  // Handle empty patch list by returning a valid empty patch
   if (patches.length === 0) {
-    throw new Error('No patches to merge.');
+    return {
+      summary: 'No patches to merge',
+      actions: [
+        {
+          title: 'Fork Lift: No fix-all candidates',
+          description: 'No safe fixes eligible for fix-all',
+          confidence: 0.0,
+          tier: 'C'
+        }
+      ],
+      changes: [],
+      verification: [],
+      baseSnapshots: [],
+      workspaceRoot: process.cwd(),
+      createdAt: new Date().toISOString()
+    };
   }
 
   const workspaceRoot = patches[0].workspaceRoot;

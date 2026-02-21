@@ -10,6 +10,7 @@ import { buildTestScaffoldPatch } from '../generators/scaffolds/testScaffold';
 import { PatchPlan } from '../patch/patchTypes';
 import { scoreSuggestion, SuggestionRationale } from './suggestionScoring';
 import { shouldSuggestModuleTests, WorkspaceProfile } from './suggestionSignals';
+import { normalizeLanguageId, isSupportedLanguage } from '../utils/languageIdUtils';
 
 export interface SuggestedAction {
   id: string;
@@ -18,6 +19,12 @@ export interface SuggestedAction {
   confidence: number;
   tier: 'A' | 'B' | 'C';
   rationale: SuggestionRationale;
+  sourceContext?: {
+    uri: string;
+    startLine: number;
+    endLine: number;
+    symbolName?: string;
+  };
   buildPatch: () => Promise<PatchPlan | undefined>;
 }
 
@@ -28,6 +35,7 @@ export interface SuggestionSet {
 
 const OPENAPI_CANDIDATES = ['openapi.yaml', 'openapi.yml', 'swagger.json'];
 const EXCLUDED_GLOB = '**/{node_modules,dist,build,out,.venv,target,__pycache__}/**';
+const SUPPORTED_SOURCE_RE = /\.(ts|tsx|js|jsx|py|java|cs)$/i;
 
 interface WorkspaceCache {
   rootPath: string;
@@ -178,8 +186,76 @@ export class SuggestionEngine {
       });
     }
 
+    // Workspace-wide per-file suggestions: scan source files and offer concrete patch suggestions.
+    // Keep bounded for responsiveness in large repos.
+    const scanCandidates = workspaceFiles
+      .filter((f) => SUPPORTED_SOURCE_RE.test(f))
+      .filter((f) => !/(^|\/)(tests|__tests__)\//.test(f))
+      .sort((a, b) => a.localeCompare(b))
+      .slice(0, 60);
+
+    let workspaceFileSuggestions = 0;
+    for (const rel of scanCandidates) {
+      if (workspaceFileSuggestions >= 12) {
+        break;
+      }
+      const uri = vscode.Uri.file(path.join(rootPath, rel));
+      let docForScan: vscode.TextDocument;
+      try {
+        docForScan = await vscode.workspace.openTextDocument(uri);
+      } catch {
+        continue;
+      }
+      if (!isSupportedLanguage(docForScan.languageId)) {
+        continue;
+      }
+
+      const detection = await detectWorkspace(docForScan.uri.fsPath, docForScan.languageId, rootPath);
+      const expectedTestPath = await selectTestFilePath(docForScan.uri.fsPath, docForScan.languageId, detection.rootPath);
+      const relativeTestPath = path.relative(detection.rootPath, expectedTestPath).replace(/\\/g, '/');
+      const hasTest = workspaceFiles.some((file) => file.endsWith(relativeTestPath));
+      if (hasTest) {
+        continue;
+      }
+
+      const profile: WorkspaceProfile = { rootPath: detection.rootPath, languageId: docForScan.languageId, workspaceFiles };
+      const astCheck = await this.getCachedDocSignals(docForScan, profile);
+      if (!astCheck.suggest) {
+        continue;
+      }
+
+      const primarySymbol = astCheck.symbols[0];
+      const rationale = scoreSuggestion({
+        astParsed: astCheck.astParsed,
+        symbolCount: astCheck.symbols.length,
+        hasNearbyTests: false,
+        fallbackTemplateOnly: !astCheck.astParsed
+      });
+      rationale.signals.push(`Workspace scan candidate: ${rel}`);
+      rationale.signals.push(`Nearby tests: ${astCheck.nearbyTests.length}`);
+
+      workspaceActions.push({
+        id: `workspace.generateTests.${docForScan.uri.toString()}`,
+        title: `Generate tests for ${rel}`,
+        description: astCheck.astParsed
+          ? 'Workspace scan found symbols without nearby tests.'
+          : 'Workspace scan suggests template-only tests (AST unavailable).',
+        confidence: rationale.confidence,
+        tier: rationale.tier,
+        rationale,
+        sourceContext: {
+          uri: docForScan.uri.toString(),
+          startLine: primarySymbol?.span.startLine ?? 0,
+          endLine: primarySymbol?.span.endLine ?? Math.min(docForScan.lineCount - 1, 20),
+          symbolName: primarySymbol?.name
+        },
+        buildPatch: () => this.suggestEngine.buildUnitTestPatch(docForScan, new vscode.Position(0, 0))
+      });
+      workspaceFileSuggestions += 1;
+    }
+
     const doc = activeEditor?.document;
-    if (doc && ['typescript', 'javascript', 'python', 'java', 'csharp', 'c#'].includes(doc.languageId)) {
+    if (doc && isSupportedLanguage(doc.languageId)) {
       const detection = await detectWorkspace(doc.uri.fsPath, doc.languageId, rootPath);
       const expectedTestPath = await selectTestFilePath(doc.uri.fsPath, doc.languageId, detection.rootPath);
       const relativeTestPath = path.relative(detection.rootPath, expectedTestPath).replace(/\\/g, '/');
@@ -201,6 +277,7 @@ export class SuggestionEngine {
       }
 
       if (astCheck.suggest && !hasTest) {
+        const primarySymbol = astCheck.symbols[0];
         currentFileActions.push({
           id: `file.generateTests.${doc.uri.toString()}`,
           title: 'Generate test file for this module',
@@ -208,6 +285,12 @@ export class SuggestionEngine {
           confidence: rationale.confidence,
           tier: rationale.tier,
           rationale,
+          sourceContext: {
+            uri: doc.uri.toString(),
+            startLine: primarySymbol?.span.startLine ?? 0,
+            endLine: primarySymbol?.span.endLine ?? Math.min(doc.lineCount - 1, 20),
+            symbolName: primarySymbol?.name
+          },
           buildPatch: () => this.suggestEngine.buildUnitTestPatch(doc, new vscode.Position(0, 0))
         });
       }

@@ -1,6 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import toml from 'toml';
+import { normalizeLanguageId } from '../utils/languageIdUtils';
 
 export type TestFramework = 'jest' | 'vitest' | 'pytest';
 export type JavaTestFramework = 'junit5' | 'junit4';
@@ -88,7 +89,7 @@ export async function detectWorkspace(
     return { rootPath, framework, testsDir };
   }
 
-  if (languageId === 'csharp' || languageId === 'c#') {
+  if (normalizeLanguageId(languageId) === 'csharp') {
     return detectCSharpWorkspace(filePath, workspaceRootPath);
   }
 
@@ -132,7 +133,7 @@ export async function selectTestFilePath(
     return path.join(testsBase, `${base}Test.java`);
   }
 
-  if (languageId === 'csharp' || languageId === 'c#') {
+  if (normalizeLanguageId(languageId) === 'csharp') {
     return path.join(rootPath, 'Tests', `${base}Tests.cs`);
   }
 
@@ -174,7 +175,7 @@ async function detectTsFramework(rootPath: string): Promise<'jest' | 'vitest'> {
 }
 
 async function detectPythonFramework(rootPath: string): Promise<'pytest'> {
-  const files = ['pyproject.toml', 'requirements.txt', 'poetry.lock', 'setup.py'];
+  const files = ['pyproject.toml', 'pytest.ini', 'setup.cfg', 'requirements.txt', 'poetry.lock', 'setup.py'];
   for (const file of files) {
     const full = path.join(rootPath, file);
     if (!(await exists(full))) {
@@ -194,6 +195,13 @@ async function detectPythonFramework(rootPath: string): Promise<'pytest'> {
         }
       } catch {
         // Ignore malformed TOML.
+      }
+    }
+
+    if (file === 'setup.cfg') {
+      // setup.cfg uses INI format; check for [tool:pytest] or [pytest] sections
+      if (/^\[pytest\]|^\[tool:pytest\]/m.test(content)) {
+        return 'pytest';
       }
     }
   }

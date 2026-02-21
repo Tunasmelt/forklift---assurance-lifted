@@ -49,6 +49,12 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTreeView(context, proactiveSuggestionEngine, detailsService, previewService);
   void showWelcomeIfFirstRun(context, detailsService);
 
+  // Cache invalidation: clear parser on document changes to keep AST fresh
+  context.subscriptions.push(vscode.workspace.onDidChangeTextDocument((event) => {
+    parserManager.clearCache(event.document.uri);
+  }));
+
+  // Diagnostic cache management
   context.subscriptions.push(vscode.languages.onDidChangeDiagnostics((event) => {
     for (const uri of event.uris) {
       updateDiagnosticsCache(uri, vscode.languages.getDiagnostics(uri));
@@ -58,12 +64,15 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(vscode.workspace.onDidDeleteFiles((event) => {
     for (const file of event.files) {
       clearDiagnosticsCache(file);
+      parserManager.clearCache(file);
     }
   }));
   context.subscriptions.push(vscode.workspace.onDidRenameFiles((event) => {
     for (const file of event.files) {
       clearDiagnosticsCache(file.oldUri);
       clearDiagnosticsCache(file.newUri);
+      parserManager.clearCache(file.oldUri);
+      parserManager.clearCache(file.newUri);
     }
   }));
 }

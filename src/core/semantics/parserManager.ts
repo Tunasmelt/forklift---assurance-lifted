@@ -51,6 +51,23 @@ export class ParserManager {
     this.initialized = true;
   }
 
+  public clearCache(documentUri?: vscode.Uri): void {
+    if (documentUri) {
+      const cacheKey = documentUri.toString();
+      const cached = this.treeCache.get(cacheKey);
+      if (cached) {
+        cached.tree.delete();
+        this.treeCache.delete(cacheKey);
+      }
+    } else {
+      // Clear all cache
+      for (const [, cached] of this.treeCache) {
+        cached.tree.delete();
+      }
+      this.treeCache.clear();
+    }
+  }
+
   private async getParser(langId: string, extensionUri: vscode.Uri): Promise<Parser | undefined> {
     if (this.parserByLang.has(langId)) {
       return this.parserByLang.get(langId);

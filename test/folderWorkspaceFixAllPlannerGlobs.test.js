@@ -7,10 +7,10 @@ test('planner enforces time budget and records skipped reason', async () => {
   const plan = await buildScopedFixAllPlan({
     diagnosticsScanned: 0,
     files: ['a.ts', 'b.ts', 'c.ts'],
-    options: { maxFilesScanned: 10, maxPatchesMerged: 10, maxTotalLinesChanged: 1000, maxTimeMs: 20 },
+    options: { maxFilesScanned: 10, maxPatchesMerged: 10, maxTotalLinesChanged: 1000, maxTimeMs: 120 },
     buildForFile: async (f) => {
       if (f !== 'a.ts') {
-        await new Promise((r) => setTimeout(r, 25));
+        await new Promise((r) => setTimeout(r, 140));
       }
       return {
         summary: `p:${f}`,

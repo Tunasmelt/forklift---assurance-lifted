@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { classifyDiagnostics } from '../core/actions/diagnostics/diagnosticClassifier';
+import { normalizeLanguageId, getSupportedLanguages } from '../core/utils/languageIdUtils';
 
 export class SmartSuggestCodeActionProvider implements vscode.CodeActionProvider {
   public static readonly providedCodeActionKinds = [vscode.CodeActionKind.QuickFix];
@@ -9,7 +10,7 @@ export class SmartSuggestCodeActionProvider implements vscode.CodeActionProvider
     range: vscode.Range | vscode.Selection,
     context: vscode.CodeActionContext
   ): vscode.CodeAction[] {
-    if (!['typescript', 'javascript', 'python', 'java', 'csharp', 'c#'].includes(document.languageId)) {
+    if (!normalizeLanguageId(document.languageId)) {
       return [];
     }
 

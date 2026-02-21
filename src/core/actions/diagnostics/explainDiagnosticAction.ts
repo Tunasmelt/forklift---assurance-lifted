@@ -49,7 +49,20 @@ export async function explainDiagnostic(
         explanation = response.explanation || explanation;
         aiUsed = true;
       } catch (error) {
-        getAILogger()?.error('AI explanation failed, using deterministic explanation.', error);
+        let errorToLog: Error;
+        if (error instanceof Error) {
+          errorToLog = error;
+        } else {
+          errorToLog = new Error(String(error));
+        }
+        const logger = getAILogger();
+        if (logger) {
+          logger.error(
+            'AI explanation failed, using deterministic explanation.',
+            { operation: 'AI explanation generation' },
+            errorToLog
+          );
+        }
         validatorStatus = 'AI explanation fallback: runtime error';
       }
     }
